@@ -4,3 +4,5 @@ joblib==1.6.0
 plotly==7.1.0
 scikit-learn==1.9.1
 xgboost==3.5.0
+matplotlib==3.11.2
+ipykernel
