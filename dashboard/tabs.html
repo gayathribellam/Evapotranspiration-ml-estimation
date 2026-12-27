@@ -1,0 +1,57 @@
+<style>
+#stages{display:flex;gap:4px;position:sticky;top:0;z-index:20;background:#eff3ef;padding:10px 0;border-bottom:1px solid #c9dad5;flex-wrap:nowrap;overflow:auto;margin:0}
+#stages button{flex:1 0 auto;cursor:pointer;background:white;color:#12554f;border:0;border-radius:9px;padding:13px 15px;font:600 15px system-ui}
+#stages button:hover{background:#d8eae4}
+#stages [aria-selected=true],#stages [aria-selected=true]:hover{background:#00685d;color:white}
+#stages button:focus-visible{outline:3px solid #da812c;outline-offset:-3px}
+.chapter,#predict{scroll-margin-top:78px}
+[role=tabpanel]{min-width:0}
+@media(max-width:720px){#stages{display:grid;grid-template-columns:repeat(6,1fr)}#stages button{grid-column:span 2;font-size:13px;padding:9px 2px}#stages button:nth-child(n+4){grid-column:span 3}.chapter,#predict{scroll-margin-top:125px}}
+</style>
+<nav id="stages" role="tablist" aria-label="Analysis stages">
+<button id="tab-eda" role="tab" aria-controls="panel-eda">EDA</button>
+<button id="tab-features" role="tab" aria-controls="panel-features">Feature Engineering</button>
+<button id="tab-training" role="tab" aria-controls="panel-training">Model Training</button>
+<button id="tab-evaluation" role="tab" aria-controls="panel-evaluation">Evaluation</button>
+<button id="tab-prediction" role="tab" aria-controls="panel-prediction">Prediction</button>
+</nav>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const nav=document.getElementById('stages');
+ const tabs=Array.from(nav.querySelectorAll('button'));
+ const aliases={summer:'eda',weather:'eda',record:'eda',results:'evaluation',predict:'prediction'};
+ function show(){
+   const key=location.hash.slice(1);
+   const selected=tabs.find(t=>t.id==='tab-'+(aliases[key]||key))||tabs[0];
+   for(const tab of tabs){
+     const active=tab===selected;
+     tab.setAttribute('aria-selected',String(active));
+     tab.tabIndex=active?0:-1;
+     document.getElementById(tab.getAttribute('aria-controls')).hidden=!active;
+   }
+   const pane=document.getElementById(selected.getAttribute('aria-controls'));
+   requestAnimationFrame(()=>{
+     for(const chart of pane.querySelectorAll('.plotly-graph-div')) Plotly.Plots.resize(chart);
+     if(key==='weather'||key==='record') document.getElementById(key).scrollIntoView();
+     else if(key) window.scrollTo(0,nav.parentElement.offsetTop+nav.previousElementSibling.offsetTop+nav.previousElementSibling.offsetHeight);
+     else window.scrollTo(0,0);
+   });
+ }
+ tabs.forEach((tab,i)=>{
+   tab.onclick=()=>{
+     const hash='#'+tab.id.slice(4);
+     if(location.hash!==hash) history.pushState(null,'',hash);
+     show();
+   };
+   tab.onkeydown=e=>{
+     const to={ArrowLeft:(i+4)%5,ArrowRight:(i+1)%5,Home:0,End:4}[e.key];
+     if(to===undefined)return;
+     e.preventDefault();
+     tabs[to].focus();
+     tabs[to].click();
+   };
+ });
+ window.addEventListener('hashchange',show);
+ show();
+});
+</script>

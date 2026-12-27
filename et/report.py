@@ -1,3 +1,5 @@
+import json
+import joblib
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -77,15 +79,6 @@ section{background:white;border-radius:16px;margin:20px 0;padding:3%;overflow:au
 
     from .features import features
 
-    html.append("""<nav><a href="#predict">Estimate ET</a><a href="#summer">Summer</a><a href="#weather">Weather</a>
-    <a href="#features">Feature tests</a><a href="#results">Test results</a>
-    <a href="#record">Full record</a></nav>""")
-
-    # Embed only numeric inference parameters. No Python runtime is needed on Pages.
-    import json
-
-    import joblib
-
     from .paths import MODEL, SITE, TEMPLATE
 
     ridge = joblib.load(MODEL)
@@ -107,7 +100,14 @@ section{background:white;border-radius:16px;margin:20px 0;padding:3%;overflow:au
         },
     }
     template = TEMPLATE.read_text(encoding="utf8")
-    html.append(template.replace("__RIDGE__", json.dumps(params, allow_nan=False)))
+    html.append(TEMPLATE.with_name("tabs.html").read_text(encoding="utf8"))
+
+    def begin_tab(key):
+        html.append(
+            f'<div role="tabpanel" id="panel-{key}" aria-labelledby="tab-{key}" tabindex="0">'
+        )
+
+    begin_tab("eda")
 
     def chapter(anchor, title, detail):
         html.append(
@@ -255,104 +255,6 @@ section{background:white;border-radius:16px;margin:20px 0;padding:3%;overflow:au
         ),
     )
 
-    chapter(
-        "features",
-        "Which weather variables improve estimates?",
-        "VALIDATION · 2014–2016",
-    )
-    X = features(d.loc[:"2016"])
-
-    def rmse(x):
-        fit = make_pipeline(StandardScaler(), Ridge(alpha=3)).fit(
-            x.loc[:"2013"], train.ET
-        )
-        return np.sqrt(
-            np.mean((fit.predict(x.loc["2014":]) - d.ET.loc["2014":"2016"]) ** 2)
-        )
-
-    errors = {
-        "Weather only": rmse(X[cols]),
-        "Calendar only": rmse(X.drop(columns=cols)),
-        "All inputs": rmse(X),
-    }
-    errors.update({"Without " + k.lower(): rmse(X.drop(columns=k)) for k in cols})
-    values = pd.Series(errors).sort_values(ascending=False)
-    panel(
-        "Remove one input and retrain Ridge",
-        "Removing humidity raises RMSE from 0.1232 to 0.1461. Removing wind changes it by less than 0.00001. Hover for six decimal places. Lower is better.",
-        go.Figure(
-            go.Bar(
-                y=values.index,
-                x=values.values,
-                orientation="h",
-                marker_color=[
-                    teal
-                    if k == "All inputs"
-                    else orange
-                    if k == "Without humidity"
-                    else blue
-                    for k in values.index
-                ],
-                hovertemplate="%{y} · %{x:.6f}<extra></extra>",
-            )
-        ).update_layout(yaxis_automargin=True, xaxis_title="Validation RMSE (mm/day)"),
-    )
-    chapter("results", "How well does the model generalize?", "HELD OUT · 2017–2019")
-    annual = (out[[best, "Seasonal mean"]].sub(out.ET, axis=0) ** 2).groupby(
-        out.index.year
-    ).mean() ** 0.5
-    fig = go.Figure()
-    for k, color in zip(annual.columns, [teal, blue]):
-        fig.add_bar(
-            name=k,
-            x=annual.index.astype(str),
-            y=annual[k],
-            marker_color=color,
-            texttemplate="%{y:.3f}",
-        )
-    panel(
-        "Ridge beats the seasonal average in all three years",
-        "The largest improvement comes in 2019. Each bar measures error within a single test year.",
-        fig.update_layout(xaxis_type="category", yaxis_title="RMSE (mm/day)"),
-    )
-    bias = go.Figure()
-    for name, series, color in [
-        ("Signed bias", err, blue),
-        ("Absolute error", err.abs(), orange),
-    ]:
-        bias.add_bar(
-            name=name,
-            x=months,
-            y=series.groupby(series.index.month).mean(),
-            marker_color=color,
-        )
-    panel(
-        "Is the model consistently too high or too low?",
-        "August has the largest mean absolute error at 0.212 mm/day. Negative bias indicates underestimation. Errors of opposite signs can cancel in the blue bars.",
-        bias.update_layout(yaxis_title="Mean error (mm/day)"),
-    )
-
-    panel(
-        "Tracking the satellite estimates",
-        f"Solid teal shows the regional MODIS mean. The largest absolute error was {err.abs().max():.2f} mm/day for the period starting {err.abs().idxmax():%d %b %Y}. Drag to zoom and double-click to reset.",
-        lines(out[["ET", best]]),
-    )
-    html.append(
-        "<section><h2>Model comparison</h2><p>Selected by 2014–16 validation RMSE. Scores below use only 2017–19. Negative bias means underestimation.</p>"
-        + test.to_html(float_format=lambda v: f"{v:.4f}", border=0)
-        + "</section>"
-    )
-    panel(
-        "When errors grow",
-        f"{months[worst - 1]} had the largest mean absolute error. Each dot is a prediction minus its satellite estimate.",
-        px.box(
-            x=[months[i - 1] for i in out.index.month],
-            y=err.values,
-            points="all",
-            labels={"x": "Period start", "y": "Error (mm/day)"},
-            color_discrete_sequence=[orange],
-        ).add_hline(y=0, line_dash="dot"),
-    )
     matrix = (
         d[d.index.year >= 2005]
         .ET.groupby(
@@ -414,7 +316,156 @@ section{background:white;border-radius:16px;margin:20px 0;padding:3%;overflow:au
             color_continuous_scale="Viridis",
         ),
     )
+    html.append("</div>")
+    begin_tab("features")
+    chapter(
+        "calendar",
+        "How does a date become a feature?",
+        "FEATURE ENGINEERING · ANNUAL CYCLE",
+    )
+    cycle = features(d.loc["2012"])
+    wave = go.Figure()
+    for col, color in [("sin1", teal), ("cos1", blue)]:
+        wave.add_scatter(x=cycle.index, y=cycle[col], name=col, line_color=color)
+    panel(
+        "December and January are neighbours",
+        "The curves repeat each year. They keep dates near New Year close together. Two more sine and cosine pairs capture shorter seasonal patterns.",
+        wave.update_layout(yaxis_title="Feature value"),
+    )
+    chapter(
+        "features",
+        "Which weather variables improve estimates?",
+        "VALIDATION · 2014–2016",
+    )
+    X = features(d.loc[:"2016"])
+
+    def rmse(x):
+        fit = make_pipeline(StandardScaler(), Ridge(alpha=3)).fit(
+            x.loc[:"2013"], train.ET
+        )
+        return np.sqrt(
+            np.mean((fit.predict(x.loc["2014":]) - d.ET.loc["2014":"2016"]) ** 2)
+        )
+
+    errors = {
+        "Weather only": rmse(X[cols]),
+        "Calendar only": rmse(X.drop(columns=cols)),
+        "All inputs": rmse(X),
+    }
+    errors.update({"Without " + k.lower(): rmse(X.drop(columns=k)) for k in cols})
+    values = pd.Series(errors).sort_values(ascending=False)
+    panel(
+        "Remove one input and retrain Ridge",
+        "Removing humidity raises RMSE from 0.1232 to 0.1461. Removing wind changes it by less than 0.00001. Hover for six decimal places. Lower is better.",
+        go.Figure(
+            go.Bar(
+                y=values.index,
+                x=values.values,
+                orientation="h",
+                marker_color=[
+                    teal
+                    if k == "All inputs"
+                    else orange
+                    if k == "Without humidity"
+                    else blue
+                    for k in values.index
+                ],
+                hovertemplate="%{y} · %{x:.6f}<extra></extra>",
+            )
+        ).update_layout(yaxis_automargin=True, xaxis_title="Validation RMSE (mm/day)"),
+    )
+    html.append("</div>")
+    begin_tab("training")
+    chapter(
+        "validation",
+        "Which model should we choose?",
+        "FIT · 2004–2013  /  VALIDATE · 2014–2016",
+    )
+    val = s[s.Start == 2014].set_index("Model").sort_values("RMSE")
+    ranking = val.iloc[::-1]
+    panel(
+        "Compare models on the same 138 validation periods",
+        "We trained five regressors on 415 periods and compared them with the historical seasonal mean. Lower RMSE is better. The highlighted model advances to evaluation.",
+        go.Figure(
+            go.Bar(
+                y=ranking.index,
+                x=ranking.RMSE,
+                orientation="h",
+                marker_color=[teal if k == best else blue for k in ranking.index],
+                texttemplate="%{x:.4f}",
+                hovertemplate="%{y} · %{x:.4f}<extra></extra>",
+            )
+        ).update_layout(yaxis_automargin=True, xaxis_title="Validation RMSE (mm/day)"),
+    )
+    html.append(
+        "<section><h2>Why Ridge?</h2><p>Random forest has the lowest mean absolute error. Ridge has the lowest RMSE, our selection metric because it gives larger errors more weight. The next step is to refit through 2016.</p>"
+        + val.to_html(float_format=lambda v: f"{v:.4f}", border=0)
+        + "</section>"
+    )
+    html.append("</div>")
+    begin_tab("evaluation")
+    chapter("results", "How well does the model generalize?", "HELD OUT · 2017–2019")
+    annual = (out[[best, "Seasonal mean"]].sub(out.ET, axis=0) ** 2).groupby(
+        out.index.year
+    ).mean() ** 0.5
+    fig = go.Figure()
+    for k, color in zip(annual.columns, [teal, blue]):
+        fig.add_bar(
+            name=k,
+            x=annual.index.astype(str),
+            y=annual[k],
+            marker_color=color,
+            texttemplate="%{y:.3f}",
+        )
+    panel(
+        "Ridge beats the seasonal average in all three years",
+        "The largest improvement comes in 2019. Each bar measures error within a single test year.",
+        fig.update_layout(xaxis_type="category", yaxis_title="RMSE (mm/day)"),
+    )
+    bias = go.Figure()
+    for name, series, color in [
+        ("Signed bias", err, blue),
+        ("Absolute error", err.abs(), orange),
+    ]:
+        bias.add_bar(
+            name=name,
+            x=months,
+            y=series.groupby(series.index.month).mean(),
+            marker_color=color,
+        )
+    panel(
+        "Is the model consistently too high or too low?",
+        "August has the largest mean absolute error at 0.212 mm/day. Negative bias indicates underestimation. Errors of opposite signs can cancel in the blue bars.",
+        bias.update_layout(yaxis_title="Mean error (mm/day)"),
+    )
+
+    panel(
+        "Tracking the satellite estimates",
+        f"Solid teal shows the regional MODIS mean. The largest absolute error was {err.abs().max():.2f} mm/day for the period starting {err.abs().idxmax():%d %b %Y}. Drag to zoom and double-click to reset.",
+        lines(out[["ET", best]]),
+    )
+    html.append(
+        "<section><h2>Model comparison</h2><p>Selected by 2014–16 validation RMSE. Scores below use only 2017–19. Negative bias means underestimation.</p>"
+        + test.to_html(float_format=lambda v: f"{v:.4f}", border=0)
+        + "</section>"
+    )
+    panel(
+        "When errors grow",
+        f"{months[worst - 1]} had the largest mean absolute error. Each dot is a prediction minus its satellite estimate.",
+        px.box(
+            x=[months[i - 1] for i in out.index.month],
+            y=err.values,
+            points="all",
+            labels={"x": "Period start", "y": "Error (mm/day)"},
+            color_discrete_sequence=[orange],
+        ).add_hline(y=0, line_dash="dot"),
+    )
+    html.append("</div>")
+    begin_tab("prediction")
+    html.append(template.replace("__RIDGE__", json.dumps(params, allow_nan=False)))
+    html.append("</div>")
     html.append(
         "<p>Regional satellite estimates compared with same-period weather at 43.77°N, 11.25°E. This evaluates historical estimation at one region. Field-level accuracy and future forecasts remain untested.</p></main>"
     )
     SITE.write_text("".join(html), encoding="utf8")
+

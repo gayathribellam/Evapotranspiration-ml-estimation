@@ -4,6 +4,8 @@ An end-to-end machine learning project that uses weather data to estimate how mu
 
 📊 **[View the interactive dashboard](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/)** · [Browse the notebooks](#notebooks)
 
+[EDA](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#eda) · [Feature Engineering](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#features) · [Model Training](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#training) · [Evaluation](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#evaluation) · [Prediction](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#prediction)
+
 ## 🌦️ [Estimate ET with your own weather data](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#predict)
 
 Choose a period start date and enter average temperature (°C), relative humidity (%), wind speed at 2 m (m/s) and daily solar radiation (MJ/m²/day). Select **Estimate ET** to see the average daily rate and the total for the period. The date supplies the seasonal features. The model runs locally in your browser using the fitted Ridge coefficients and training scaler.
@@ -114,7 +116,7 @@ et/
   pipeline.py          End-to-end workflow
 models/                Fitted Ridge pipeline with its scaler
 reports/               Scores, test predictions and figures
-dashboard/             Prediction form and browser inference template
+dashboard/             Tab navigation and prediction form templates
 docs/                  Generated GitHub Pages site
 tests/                 Data, feature, model and dashboard checks
 ```
@@ -134,7 +136,7 @@ The pipeline downloads the Kaggle statistics CSV on first use and verifies its c
 
 For your own predictions, supply a CSV with `Date` (YYYY-MM-DD), `Temperature`, `Humidity`, `Wind` and `Sunlight` in the units listed above. The prediction command uses the saved scaler and model. Only load trusted model files.
 
-Open any of the [notebooks](#notebooks) in Jupyter or VS Code with the project environment selected. To update the site, edit `et/report.py` or `dashboard/prediction.html`, run the pipeline and commit the regenerated `docs/index.html`. GitHub Pages serves that file from the main branch.
+Open any of the [notebooks](#notebooks) in Jupyter or VS Code with the project environment selected. To update the site, edit `et/report.py` or `dashboard/prediction.html` or `dashboard/tabs.html`, run the pipeline and commit the regenerated `docs/index.html`. GitHub Pages serves that file from the main branch.
 
 ## 🚀 Future improvements
 

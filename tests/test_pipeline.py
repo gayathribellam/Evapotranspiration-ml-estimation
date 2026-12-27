@@ -54,4 +54,8 @@ class PipelineTests(unittest.TestCase):
         normalized = (x.to_numpy() - params["mean"]) / params["scale"]
         browser = normalized @ params["coef"] + params["intercept"]
         np.testing.assert_allclose(browser, joblib.load(MODEL).predict(x))
-        self.assertEqual(html.count('class="plotly-graph-div"'), 15)
+        self.assertEqual(html.count('class="plotly-graph-div"'), 17)
+        self.assertEqual(html.count('role="tabpanel"'), 5)
+        for key in ("eda", "features", "training", "evaluation", "prediction"):
+            self.assertIn(f'aria-controls="panel-{key}"', html)
+            self.assertIn(f'id="panel-{key}"', html)
