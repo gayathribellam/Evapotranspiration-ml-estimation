@@ -26,6 +26,34 @@ Combining both datasets gave **691 observations** from December 2004 to December
 - Added seasonal features and compared models using 2014–2016 validation data.
 - Retrained through 2016 and evaluated on 138 unseen observations from 2017–2019.
 
+## 🔍 What did the data reveal?
+
+The [notebook](analysis.ipynb) includes 24 figures. The first two comparisons below use the 415 training periods through 2013. We then check the feature choices on 2014–2016 and evaluate the selected model on 2017–2019.
+
+### [Why does ET fall when July gets hotter?](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#summer)
+
+From June to July, average potential ET rises from 6.89 to 7.43 mm/day while actual ET falls from 2.84 to 2.70. Even among periods averaging 18–22°C, June averages **2.98 mm/day** across 13 periods and August **2.12 mm/day** across 24. Rainfall and soil moisture data could help explain this difference.
+
+![ET at similar temperatures in June, July and August](figures/summer.png)
+
+### [Does humidity matter in every season?](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#weather)
+
+Humidity and ET have a correlation of **−0.766**. After subtracting each calendar period’s usual values, the correlation drops in magnitude to **+0.007**. Splitting those differences by season reveals opposite patterns in spring (−0.25) and autumn (+0.41).
+
+![Correlations between weather and ET departures by season](figures/seasons.png)
+
+### [What happens if we remove humidity?](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#features)
+
+I retrained Ridge with one weather variable removed at a time. Without humidity, validation RMSE rose from **0.1232 to 0.1461 mm/day**. Removing wind changed RMSE by less than 0.00001 mm/day. A weak individual correlation can still accompany useful information when variables are combined.
+
+![Validation errors for weather, calendar and reduced input sets](figures/features.png)
+
+### [Did Ridge outperform the seasonal average every year?](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#results)
+
+Yes, across all three test years. The biggest improvement came in 2019, when RMSE fell from 0.1873 to 0.1347 mm/day. August was still challenging. Its mean absolute error was 0.212 mm/day, roughly twice the overall average.
+
+![Annual test RMSE for Ridge and seasonal averages](figures/years.png)
+
 ## 🤖 Models Evaluated
 
 | Model | R² | MAE (mm/day) | RMSE (mm/day) |
@@ -43,36 +71,4 @@ Ridge Regression had the lowest validation RMSE. On the test data, it explained 
 
 ![MODIS and Ridge estimates from 2017 to 2019](preview.svg)
 
-## 💡 Key Insights
-
-- June had the highest average ET at 2.90 mm/day, while December had the lowest at 0.72 mm/day.
-- Solar radiation showed the strongest correlation with ET among the weather variables (0.951).
-- Random Forest had a slightly lower average absolute error, while Ridge performed better when larger errors were given more weight.
-- August was the most difficult month to estimate, with an MAE of 0.212 mm/day.
-
-## 🛠️ Technologies Used
-
-Python, Pandas, NumPy, Scikit-learn, XGBoost, Plotly and Jupyter Notebook.
-
-## ▶️ Run the Project
-
-From the repository folder with Python 3.13, run
-
-```bash
-python -m pip install -r requirements.txt
-python fetch_data.py
-python train.py
-python predict.py periods.csv > estimates.csv
-```
-
-The downloader verifies the original Kaggle statistics file. Training regenerates the dashboard in `docs/index.html`, the model and the evaluation CSVs. The [notebook](analysis.ipynb) can be run in Jupyter with the same dependencies.
-
-For new estimates, supply a CSV with `Date` (period start), `Temperature` (°C), `Humidity` (%), `Wind` (m/s) and `Sunlight` (MJ/m²/day). Use averages over the same observation period.
-
-## 🚀 Future Improvements
-
-The current model uses observed weather from one location to estimate regional ET. Testing across more weather stations and comparing predictions with field measurements would help assess how well it works at individual farms. Forecasting future ET would also require weather forecasts.
-
----
-
-⭐ If you found this project useful, feel free to star the repository!
+#
