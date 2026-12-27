@@ -1,0 +1,56 @@
+<section id="predict">
+<style>
+#predict{border-top:5px solid #008575}#predict form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px}
+#predict label{font-weight:600}#predict input,#predict button{box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:9px;margin-top:6px}
+#predict input{border:1px solid #92b4ac;color:#153b39;background:white}#predict button{background:#00685d;color:white;border:0;cursor:pointer;align-self:end;font-weight:600}
+#predict button:hover{background:#08473e}#estimate{display:block;background:#e4f4ed;border-radius:12px;padding:18px;margin-top:18px}
+#estimate strong{font-size:26px;color:#005e52}#predict .note{font-size:14px;color:#43615d}
+</style>
+<h2>Estimate evapotranspiration</h2>
+<p>Choose the start date and enter average daily weather for the period. Try the example from the test data or replace the values with your own. The date tells the model where you are in the seasonal cycle.</p>
+<form id="conditions">
+<label>Period start<input name="start" type="date" min="0001-01-01" max="9999-12-31" required></label>
+<label>Temperature (°C)<input name="Temperature" type="number" step="any" required></label>
+<label>Relative humidity (%)<input name="Humidity" type="number" min="0" max="100" step="any" required></label>
+<label>Wind speed at 2 m (m/s)<input name="Wind" type="number" min="0" step="any" required></label>
+<label>Solar radiation (MJ/m²/day)<input name="Sunlight" type="number" min="0" step="any" required></label>
+<button type="submit">Estimate ET</button>
+</form>
+<output id="estimate" aria-live="polite"></output>
+<p class="note">The Ridge model runs in your browser. Inputs stay on your device. Estimates represent regional conditions in Italy using eight-day averages, shortened at year-end. Test MAE was 0.104 mm/day across 138 periods. This is a historical benchmark, not an uncertainty interval or a field-level irrigation recommendation.</p>
+<script>
+(()=>{
+const model=__RIDGE__;
+function predict(date,weather){
+  const time=Date.parse(date+'T00:00:00Z');
+  const day=(time-Date.parse(date.slice(0,4)+'-01-01T00:00:00Z'))/86400000;
+  const x=[...weather];
+  for(let k=1;k<=3;k++){
+    const angle=2*Math.PI*k*day/365.25;
+    x.push(Math.sin(angle),Math.cos(angle));
+  }
+  const rate=x.reduce((s,v,i)=>s+model.coef[i]*(v-model.mean[i])/model.scale[i],model.intercept);
+  const days=Math.min(8,1+(Date.parse(date.slice(0,4)+'-12-31T00:00:00Z')-time)/86400000);
+  return {rate,days,day};
+}
+const form=document.getElementById('conditions'),result=document.getElementById('estimate');
+const field=k=>form.elements.namedItem(k);
+field('start').value=model.example.date;
+model.names.forEach((k,i)=>field(k).value=model.example.weather[i]);
+function update(){
+  const values=model.names.map(k=>field(k).valueAsNumber);
+  const {rate,days,day}=predict(field('start').value,values);
+  const outside=model.names.filter((k,i)=>values[i]<model.low[i]||values[i]>model.high[i]);
+  if(!Number.isFinite(rate)||rate<0||!Number.isFinite(days)){
+    result.textContent='The model could not give a physically meaningful estimate. Check the inputs and units.';return;
+  }
+  result.innerHTML='<strong>'+rate.toFixed(3)+' mm/day</strong> · '+(rate*days).toFixed(2)+' mm over '+days+' days';
+  if(outside.length) result.append(' — Outside the training range for '+outside.join(', ')+'. Treat this estimate with caution.');
+  if(day%8!==0) result.append(' This start date falls between the standard MODIS periods, so the model is interpolating the seasonal cycle.');
+}
+form.addEventListener('input',()=>{result.textContent='Select Estimate ET to update the result.'});
+form.addEventListener('submit',event=>{event.preventDefault();update()});
+update();
+})();
+</script>
+</section>

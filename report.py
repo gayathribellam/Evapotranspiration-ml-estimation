@@ -35,9 +35,25 @@ section{background:white;border-radius:16px;margin:20px 0;padding:3%;overflow:au
     from sklearn.preprocessing import StandardScaler
     from train import features
 
-    html.append("""<nav><a href="#summer">Summer</a><a href="#weather">Weather</a>
+    html.append("""<nav><a href="#predict">Estimate ET</a><a href="#summer">Summer</a><a href="#weather">Weather</a>
     <a href="#features">Feature tests</a><a href="#results">Test results</a>
     <a href="#record">Full record</a></nav>""")
+
+    # Embed only numeric inference parameters. No Python runtime is needed on Pages.
+    from pathlib import Path
+    import json
+    import joblib
+    ridge = joblib.load("model.joblib")
+    scaler, reg = ridge.steps[0][1], ridge.steps[1][1]
+    names = list(ridge.feature_names_in_[:4])
+    training = d.loc[:'2016', names]
+    example = d.loc['2018-06', names].iloc[0]
+    params = dict(names=names, mean=scaler.mean_.tolist(), scale=scaler.scale_.tolist(),
+                  coef=reg.coef_.tolist(), intercept=float(reg.intercept_),
+                  low=training.min().tolist(), high=training.max().tolist(),
+                  example=dict(date=str(example.name.date()), weather=example.round(3).tolist()))
+    template = Path("prediction.html").read_text(encoding="utf8")
+    html.append(template.replace("__RIDGE__", json.dumps(params, allow_nan=False)))
 
     def chapter(anchor, title, detail):
         html.append(f'<div id="{anchor}" class="chapter"><small>{detail}</small><h2>{title}</h2></div>')

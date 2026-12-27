@@ -4,6 +4,12 @@ An end-to-end machine learning project that uses weather data to estimate how mu
 
 📊 **[View the interactive dashboard](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/)** · [Explore the notebook](analysis.ipynb)
 
+## 🌦️ [Estimate ET with your own weather data](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#predict)
+
+Choose a period start date and enter average temperature (°C), relative humidity (%), wind speed at 2 m (m/s) and daily solar radiation (MJ/m²/day). Select **Estimate ET** to see the average daily rate and the total for the period. The date supplies the seasonal features. The model runs locally in your browser using the fitted Ridge coefficients and training scaler.
+
+Use eight-day averages beginning January 1 and every eight days thereafter. The last period ends on December 31. Estimates outside the training range or region are less reliable.
+
 ## 🎯 Project Overview
 
 Evapotranspiration (ET) changes throughout the year. Since we already know that water loss is generally higher in summer, how much can we improve our estimates by including weather conditions?
