@@ -1,6 +1,8 @@
 # Estimating regional evapotranspiration in Italy
 
-Open **dashboard.html** in a browser for the interactive report. It runs offline. The question is how closely period-average weather and the annual cycle can reproduce a regional satellite estimate.
+![MODIS and Ridge estimates over the three test years](preview.svg)
+
+[Download the dashboard](https://raw.githubusercontent.com/gayathribellam/Evapotranspiration-ml-estimation/main/dashboard.html) and open the saved HTML file in a browser for the interactive report. It runs offline. The question is how closely period-average weather and the annual cycle can reproduce a regional satellite estimate.
 
 ## Results on 138 unseen periods, 2017–2019
 
@@ -27,9 +29,10 @@ Ridge reduced RMSE by 19.9% relative to the historical mean for the same start d
 ## Reproduce with Python 3.13
 
     python -m pip install -r requirements.txt
+    python fetch_data.py
     python train.py
     python predict.py periods.csv > estimates.csv
 
-Run analysis.ipynb in a Jupyter kernel with the same dependencies for additional exploration. Training writes periods.csv, predictions.csv, scores.csv, model.joblib and dashboard.html. The saved Ridge model uses data through 2016 so the test scores are reproducible.
+Run [analysis.ipynb](analysis.ipynb) in a Jupyter kernel with the same dependencies for additional exploration. Training writes periods.csv, predictions.csv, scores.csv, model.joblib and dashboard.html. The saved Ridge model uses data through 2016 so the test scores are reproducible.
 
 For new inference supply CSV columns Date (ISO composite start), Temperature (°C), Humidity (%), Wind (m/s) and Sunlight (MJ/m²/day). Use means over the same composite window. Output is period-average mm/day. Only load trusted local model files.
