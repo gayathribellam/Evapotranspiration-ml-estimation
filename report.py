@@ -39,4 +39,5 @@ section{background:white;border-radius:16px;margin:20px 0;padding:3%;overflow:au
     panel("06　Weather relationships","Pearson correlations across all periods include shared seasonality. Strong associations can reflect the calendar. PET and ET are satellite products, while weather comes from one point.",go.Figure(go.Heatmap(z=corr.values,x=corr.columns,y=corr.columns,texttemplate="%{z:.2f}",zmin=-1,zmax=1,colorscale=[orange,"#fff",teal])))
     panel("07　Temperature and water loss","Each point represents one composite. Compare similar temperatures across humidity levels to explore the spread in ET.",px.scatter(d.reset_index(),x="Temperature",y="ET",color="Humidity",hover_data=["Date","Wind","Sunlight"],labels={"ET":"ET (mm/day)","Temperature":"Temperature (°C)","Humidity":"RH (%)"},color_continuous_scale="Viridis"))
     html.append("<p>Regional satellite estimates compared with same-period weather at 43.77°N, 11.25°E. This evaluates historical estimation at one region. Field-level accuracy and future forecasts remain untested.</p></main>")
-    open("dashboard.html","w",encoding="utf8").write("".join(html))
+    open("docs/index.html","w",encoding="utf8").write("".join(html))
+
