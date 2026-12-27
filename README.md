@@ -2,7 +2,7 @@
 
 An end-to-end machine learning project that uses weather data to estimate how much water is lost through evaporation and plant transpiration in Italy.
 
-📊 **[View the interactive dashboard](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/)** · [Explore the notebook](notebooks/analysis.ipynb)
+📊 **[View the interactive dashboard](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/)** · [Browse the notebooks](#notebooks)
 
 ## 🌦️ [Estimate ET with your own weather data](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#predict)
 
@@ -32,9 +32,22 @@ Combining both datasets gave **691 observations** from December 2004 to December
 - Added seasonal features and compared models using 2014–2016 validation data.
 - Retrained through 2016 and evaluated on 138 unseen observations from 2017–2019.
 
+## Notebooks
+
+Each notebook includes its executed outputs. Open any stage directly on GitHub or follow the links in order.
+
+| Stage | Questions explored |
+|---|---|
+| [01 · Exploratory data analysis](notebooks/01_eda.ipynb) | Are the satellite and weather dates aligned? How do ET and weather patterns change across seasons? |
+| [02 · Feature engineering](notebooks/02_feature_engineering.ipynb) | How do we represent the annual cycle? What happens when we remove each weather variable? |
+| [03 · Model training](notebooks/03_model_training.ipynb) | Which of five regressors performs best against the seasonal baseline in 2014–2016? |
+| [04 · Evaluation](notebooks/04_evaluation.ipynb) | How well does the selected model perform on 2017–2019? Where are its largest errors? |
+
+The EDA notebook checks and downloads the raw MODIS file if needed. The other notebooks use the processed data bundled with this repository. Evaluation also uses the saved validation scores and model, so each notebook can run independently.
+
 ## 🔍 What did the data reveal?
 
-The [notebook](notebooks/analysis.ipynb) includes 24 figures. The first two comparisons below use the 415 training periods through 2013. We then check the feature choices on 2014–2016 and evaluate the selected model on 2017–2019.
+The [four notebooks](#notebooks) include 26 figures. The first two comparisons below use the 415 training periods through 2013. We then check the feature choices on 2014–2016 and evaluate the selected model on 2017–2019.
 
 ### [Why does ET fall when July gets hotter?](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#summer)
 
@@ -85,7 +98,10 @@ data/
   raw/                 Daily POWER weather and downloaded MODIS statistics
   processed/           Weather and ET aligned by observation period
 notebooks/
-  analysis.ipynb       Executed EDA, feature comparisons and model experiments
+  01_eda.ipynb
+  02_feature_engineering.ipynb
+  03_model_training.ipynb
+  04_evaluation.ipynb
 et/
   paths.py             Shared repository paths
   fetch_data.py        Kaggle download and checksum verification
@@ -118,7 +134,7 @@ The pipeline downloads the Kaggle statistics CSV on first use and verifies its c
 
 For your own predictions, supply a CSV with `Date` (YYYY-MM-DD), `Temperature`, `Humidity`, `Wind` and `Sunlight` in the units listed above. The prediction command uses the saved scaler and model. Only load trusted model files.
 
-Open [the executed notebook](notebooks/analysis.ipynb) in Jupyter or VS Code to work through the analysis. To update the site, edit `et/report.py` or `dashboard/prediction.html`, run the pipeline and commit the regenerated `docs/index.html`. GitHub Pages serves that file from the main branch.
+Open any of the [notebooks](#notebooks) in Jupyter or VS Code with the project environment selected. To update the site, edit `et/report.py` or `dashboard/prediction.html`, run the pipeline and commit the regenerated `docs/index.html`. GitHub Pages serves that file from the main branch.
 
 ## 🚀 Future improvements
 
