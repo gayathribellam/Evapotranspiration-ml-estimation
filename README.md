@@ -2,7 +2,7 @@
 
 An end-to-end machine learning project that uses weather data to estimate how much water is lost through evaporation and plant transpiration in Italy.
 
-📊 **[View the interactive dashboard](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/)** · [Explore the notebook](analysis.ipynb)
+📊 **[View the interactive dashboard](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/)** · [Explore the notebook](notebooks/analysis.ipynb)
 
 ## 🌦️ [Estimate ET with your own weather data](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#predict)
 
@@ -34,31 +34,31 @@ Combining both datasets gave **691 observations** from December 2004 to December
 
 ## 🔍 What did the data reveal?
 
-The [notebook](analysis.ipynb) includes 24 figures. The first two comparisons below use the 415 training periods through 2013. We then check the feature choices on 2014–2016 and evaluate the selected model on 2017–2019.
+The [notebook](notebooks/analysis.ipynb) includes 24 figures. The first two comparisons below use the 415 training periods through 2013. We then check the feature choices on 2014–2016 and evaluate the selected model on 2017–2019.
 
 ### [Why does ET fall when July gets hotter?](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#summer)
 
 From June to July, average potential ET rises from 6.89 to 7.43 mm/day while actual ET falls from 2.84 to 2.70. Even among periods averaging 18–22°C, June averages **2.98 mm/day** across 13 periods and August **2.12 mm/day** across 24. Rainfall and soil moisture data could help explain this difference.
 
-![ET at similar temperatures in June, July and August](figures/summer.png)
+![ET at similar temperatures in June, July and August](reports/figures/summer.png)
 
 ### [Does humidity matter in every season?](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#weather)
 
 Humidity and ET have a correlation of **−0.766**. After subtracting each calendar period’s usual values, the correlation drops in magnitude to **+0.007**. Splitting those differences by season reveals opposite patterns in spring (−0.25) and autumn (+0.41).
 
-![Correlations between weather and ET departures by season](figures/seasons.png)
+![Correlations between weather and ET departures by season](reports/figures/seasons.png)
 
 ### [What happens if we remove humidity?](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#features)
 
 I retrained Ridge with one weather variable removed at a time. Without humidity, validation RMSE rose from **0.1232 to 0.1461 mm/day**. Removing wind changed RMSE by less than 0.00001 mm/day. A weak individual correlation can still accompany useful information when variables are combined.
 
-![Validation errors for weather, calendar and reduced input sets](figures/features.png)
+![Validation errors for weather, calendar and reduced input sets](reports/figures/features.png)
 
 ### [Did Ridge outperform the seasonal average every year?](https://gayathribellam.github.io/Evapotranspiration-ml-estimation/#results)
 
 Yes, across all three test years. The biggest improvement came in 2019, when RMSE fell from 0.1873 to 0.1347 mm/day. August was still challenging. Its mean absolute error was 0.212 mm/day, roughly twice the overall average.
 
-![Annual test RMSE for Ridge and seasonal averages](figures/years.png)
+![Annual test RMSE for Ridge and seasonal averages](reports/figures/years.png)
 
 ## 🤖 Models Evaluated
 
@@ -75,6 +75,51 @@ Yes, across all three test years. The biggest improvement came in 2019, when RMS
 
 Ridge Regression had the lowest validation RMSE. On the test data, it explained **97.27% of the variation in ET** and reduced RMSE by **19.9%** compared with the seasonal average.
 
-![MODIS and Ridge estimates from 2017 to 2019](preview.svg)
+![MODIS and Ridge estimates from 2017 to 2019](reports/figures/preview.svg)
 
-#
+
+## 📁 Project structure
+
+```text
+data/
+  raw/                 Daily POWER weather and downloaded MODIS statistics
+  processed/           Weather and ET aligned by observation period
+notebooks/
+  analysis.ipynb       Executed EDA, feature comparisons and model experiments
+et/
+  paths.py             Shared repository paths
+  fetch_data.py        Kaggle download and checksum verification
+  preprocessing.py     Data checks, alignment and daily ET conversion
+  features.py          Weather and seasonal features
+  training.py          Model definitions, chronological splits and selection
+  evaluation.py        Seasonal baseline and regression metrics
+  predict.py           Batch prediction from a CSV
+  report.py            Interactive charts and browser model export
+  pipeline.py          End-to-end workflow
+models/                Fitted Ridge pipeline with its scaler
+reports/               Scores, test predictions and figures
+dashboard/             Prediction form and browser inference template
+docs/                  Generated GitHub Pages site
+tests/                 Data, feature, model and dashboard checks
+```
+
+## ▶️ Run the project
+
+Run these commands from the repository root in a Python 3.13 virtual environment.
+
+```bash
+python -m pip install -r requirements.txt
+python -m et.pipeline
+python -m unittest discover -s tests -v
+python -m et.predict data/processed/periods.csv > estimates.csv
+```
+
+The pipeline downloads the Kaggle statistics CSV on first use and verifies its checksum. To use a local copy, place the original statistics file at `data/raw/modis.csv`. Run `python -m et.fetch_data` to fetch or verify it separately.
+
+For your own predictions, supply a CSV with `Date` (YYYY-MM-DD), `Temperature`, `Humidity`, `Wind` and `Sunlight` in the units listed above. The prediction command uses the saved scaler and model. Only load trusted model files.
+
+Open [the executed notebook](notebooks/analysis.ipynb) in Jupyter or VS Code to work through the analysis. To update the site, edit `et/report.py` or `dashboard/prediction.html`, run the pipeline and commit the regenerated `docs/index.html`. GitHub Pages serves that file from the main branch.
+
+## 🚀 Future improvements
+
+Compare additional weather stations, include rainfall and soil moisture, and validate against field measurements. The current model uses observed weather for the same period and has not been evaluated for forecasting future ET.

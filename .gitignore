@@ -217,7 +217,5 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-modis.csv
-model.joblib
-periods.csv
+/data/raw/modis.csv
 
